@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Интерактивный тренажёр английского</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0b0d;
+      color: #f4f4f5;
+    }
+    .card {
+      background-color: #141418;
+      border: 1px solid #27272e;
+    }
+    .input-box {
+      background-color: #0b0b0d;
+      border: 1px solid #30303a;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-box:focus {
+      outline: none;
+      border-color: #22c55e;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+    }
+    .badge-ok {
+      background-color: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .badge-err {
+      background-color: rgba(239, 68, 68, 0.14);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .badge-blue {
+      background-color: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+    }
+    .code-pill {
+      background-color: #1f1f26;
+      color: #e4e4e7;
+      padding: 0.15rem 0.45rem;
+      border-radius: 0.375rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+    }
+    .tab-active {
+      background-color: #22c55e;
+      color: #052e16;
+      font-weight: 600;
+    }
+    .tab-inactive {
+      background-color: #1c1c22;
+      color: #a1a1aa;
+    }
+    .tab-inactive:hover {
+      background-color: #27272f;
+      color: #f4f4f5;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6 md:p-8">
+  <div class="max-w-6xl mx-auto space-y-6">
+
+    <!-- Заголовок -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">English Lab • B1–B2</h1>
+        <p class="text-zinc-400 text-sm mt-1">Сравнение всех времён, твои слова и спокойная практика</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="tabTable" onclick="switchTab('table')" class="tab-active px-4 py-2 rounded-xl text-sm transition">
+          Таблица времён
+        </button>
+        <button id="tabRules" onclick="switchTab('rules')" class="tab-inactive px-4 py-2 rounded-xl text-sm transition">
+          Шпаргалка
+        </button>
+        <button id="tabPractice" onclick="switchTab('practice')" class="tab-inactive px-4 py-2 rounded-xl text-sm transition">
+          Упражнение (10)
+        </button>
+      </div>
+    </header>
+
+    <!-- ВКЛАДКА 1: ТАБЛИЦА СРАВНЕНИЯ ВСЕХ ВРЕМЁН С ПОЛЯМИ ДЛЯ ПЕРЕВОДА -->
+    <section id="tableSection" class="space-y-5">
+      <div class="card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-bold">Разница между всеми 12 временами</h2>
+            <p class="text-sm text-zinc-400 mt-0.5">Сравни формулы и примеры, а в правом столбце переведи предложение самостоятельно.</p>
+          </div>
+          <span class="badge-blue text-xs font-medium px-3 py-1 rounded-full self-start sm:self-auto">12 времён</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm border-collapse min-w-[920px]">
+            <thead>
+              <tr class="border-b border-zinc-700 text-zinc-300 text-xs uppercase tracking-wider">
+                <th class="py-3 pr-4 font-semibold w-[17%]">Время и формула</th>
+                <th class="py-3 pr-4 font-semibold w-[20%]">Когда используем</th>
+                <th class="py-3 pr-4 font-semibold w-[27%]">Пример + перевод</th>
+                <th class="py-3 font-semibold w-[36%]">Твой перевод</th>
+              </tr>
+            </thead>
+            <tbody id="tensesTableBody" class="divide-y divide-zinc-800/80 align-top"></tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button onclick="checkTableAnswers()" class="flex-1 bg-green-500 hover:bg-green-400 text-zinc-950 font-semibold py-3 rounded-xl transition">
+            Проверить таблицу
+          </button>
+          <button onclick="resetTable()" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">
+            Очистить поля
+          </button>
+        </div>
+
+        <div id="tableSummary" class="hidden pt-2"></div>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 2: КАРТОЧКИ-ШПАРГАЛКИ -->
+    <section id="rulesSection" class="hidden space-y-5">
+      <div class="card rounded-2xl p-5 sm:p-6 space-y-5">
+        <h2 class="text-lg font-bold">Главное, что нужно запомнить</h2>
+
+        <div class="border-b border-zinc-800 pb-5 space-y-2">
+          <div class="text-sm font-semibold text-zinc-200">Present Perfect</div>
+          <div class="text-xl sm:text-2xl font-bold text-green-400">have / has + V3</div>
+          <p class="text-sm text-zinc-300 leading-relaxed">
+            Используем, когда важен <strong class="text-white">результат</strong> или <strong class="text-white">опыт</strong>. Наречия <span class="code-pill">already</span> и <span class="code-pill">just</span> ставим между <span class="code-pill">have/has</span> и V3.
+          </p>
+          <p class="text-sm italic text-zinc-400">She has already received her salary.</p>
+        </div>
+
+        <div class="border-b border-zinc-800 pb-5 space-y-2">
+          <div class="text-sm font-semibold text-zinc-200">Present Perfect Continuous</div>
+          <div class="text-xl sm:text-2xl font-bold text-green-400">have / has + been + V-ing</div>
+          <p class="text-sm text-zinc-300 leading-relaxed">
+            Подчёркиваем <strong class="text-white">длительность</strong> процесса (до сих пор). Всегда оставляй <span class="code-pill">been</span>! Маркеры: <span class="code-pill">for</span> (период), <span class="code-pill">since</span> (точка старта).
+          </p>
+          <p class="text-sm italic text-zinc-400">I have been working overtime for five hours.</p>
+        </div>
+
+        <div class="border-b border-zinc-800 pb-5 space-y-2">
+          <div class="text-sm font-semibold text-zinc-200">Past Continuous</div>
+          <div class="text-xl sm:text-2xl font-bold text-green-400">was / were + V-ing</div>
+          <p class="text-sm text-zinc-300 leading-relaxed">
+            Процесс или фон в прошлом. Два параллельных действия соединяем через <span class="code-pill">while</span>.
+          </p>
+          <p class="text-sm italic text-zinc-400">While we were checking in, he was messing around.</p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-sm font-semibold text-zinc-200">Past Perfect & Past Perfect Continuous</div>
+          <div class="text-xl sm:text-2xl font-bold text-green-400">had + V3 &nbsp;|&nbsp; had + been + V-ing</div>
+          <p class="text-sm text-zinc-300 leading-relaxed">
+            Действие завершилось или длилось <strong class="text-white">ДО</strong> другого события в прошлом (<span class="code-pill">by the time</span>, <span class="code-pill">before</span>, <span class="code-pill">because</span>).
+          </p>
+          <p class="text-sm italic text-zinc-400">By the time we arrived, the plane had already taken off.</p>
+        </div>
+      </div>
+
+      <div class="card rounded-2xl p-5 sm:p-6 overflow-x-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-bold">Таблица глаголов из твоего словаря</h3>
+          <span class="badge-blue text-xs font-medium px-2.5 py-1 rounded-full">V1 • V2 • V3</span>
+        </div>
+        <table class="w-full text-left text-sm border-collapse min-w-[420px]">
+          <thead>
+            <tr class="border-b border-zinc-700 text-zinc-300">
+              <th class="py-2.5 pr-4 font-semibold">V1</th>
+              <th class="py-2.5 pr-4 font-semibold">V2</th>
+              <th class="py-2.5 pr-4 font-semibold">V3</th>
+              <th class="py-2.5 font-semibold">Перевод</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800/80 text-zinc-200">
+            <tr><td class="py-2.5 pr-4">receive</td><td class="py-2.5 pr-4">received</td><td class="py-2.5 pr-4 text-green-400">received</td><td class="py-2.5 text-zinc-400">получать (зарплату, чек)</td></tr>
+            <tr><td class="py-2.5 pr-4">get</td><td class="py-2.5 pr-4">got</td><td class="py-2.5 pr-4 text-green-400">got / gotten</td><td class="py-2.5 text-zinc-400">получать</td></tr>
+            <tr><td class="py-2.5 pr-4">quit</td><td class="py-2.5 pr-4">quit</td><td class="py-2.5 pr-4 text-green-400">quit</td><td class="py-2.5 text-zinc-400">уволиться (самому)</td></tr>
+            <tr><td class="py-2.5 pr-4">fire</td><td class="py-2.5 pr-4">fired</td><td class="py-2.5 pr-4 text-green-400">fired</td><td class="py-2.5 text-zinc-400">уволить (кого-то)</td></tr>
+            <tr><td class="py-2.5 pr-4">take off</td><td class="py-2.5 pr-4">took off</td><td class="py-2.5 pr-4 text-green-400">taken off</td><td class="py-2.5 text-zinc-400">взлететь</td></tr>
+            <tr><td class="py-2.5 pr-4">oversleep</td><td class="py-2.5 pr-4">overslept</td><td class="py-2.5 pr-4 text-green-400">overslept</td><td class="py-2.5 text-zinc-400">проспать</td></tr>
+            <tr><td class="py-2.5 pr-4">turn down</td><td class="py-2.5 pr-4">turned down</td><td class="py-2.5 pr-4 text-green-400">turned down</td><td class="py-2.5 text-zinc-400">отказаться</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ВКЛАДКА 3: ИНТЕРАКТИВНОЕ УПРАЖНЕНИЕ -->
+    <section id="practiceSection" class="hidden space-y-5">
+      <div class="card rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold">Упражнение • Микс из 10 предложений</h2>
+            <p class="text-sm text-zinc-400 mt-1">
+              Выбери фильтр по временам или тренируй все 12 времён сразу.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="tenseFilter" class="text-xs text-zinc-400 whitespace-nowrap">Фильтр:</label>
+            <select id="tenseFilter" onchange="onFilterChange()" class="input-box rounded-xl px-3 py-2 text-sm text-zinc-100">
+              <option value="all">Все времена</option>
+              <option value="Present Simple">Present Simple</option>
+              <option value="Present Continuous">Present Continuous</option>
+              <option value="Present Perfect">Present Perfect</option>
+              <option value="Present Perfect Continuous">Present Perfect Continuous</option>
+              <option value="Past Simple">Past Simple</option>
+              <option value="Past Continuous">Past Continuous</option>
+              <option value="Past Perfect">Past Perfect</option>
+              <option value="Past Perfect Continuous">Past Perfect Continuous</option>
+              <option value="Future Simple">Future Simple</option>
+              <option value="Future Continuous">Future Continuous</option>
+              <option value="Future Perfect">Future Perfect</option>
+              <option value="Future Perfect Continuous">Future Perfect Continuous</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="questionsContainer" class="space-y-5"></div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2">
+          <button onclick="checkAnswers()" class="flex-1 bg-green-500 hover:bg-green-400 text-zinc-950 font-semibold py-3 rounded-xl transition">
+            Проверить ответы
+          </button>
+          <button onclick="resetExercise()" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition">
+            Очистить
+          </button>
+        </div>
+      </div>
+
+      <div id="resultsContainer" class="hidden space-y-4"></div>
+    </section>
+
+  </div>
+
+  <script>
+    // Банк вариантов для всех 12 времён в таблице (при «Очистить поля» выбирается следующий)
+    const tensesComparison = [
+      {
+        id: "prs",
+        name: "Present Simple",
+        formula: "V1 / V1 + -s",
+        when: "Регулярные действия, привычки, факты.",
+        exampleEn: "I commute to Oslo every day.",
+        exampleRu: "Я езжу на работу в Осло каждый день.",
+        tasks: [
+          {
+            taskRu: "Он всегда проверяет свой чек.",
+            accepted: ["he always checks his receipt"],
+            correct: "He always checks his receipt.",
+            tip: "С he / she / it в Present Simple добавляем окончание -s к глаголу."
+          },
+          {
+            taskRu: "Мой сосед по квартире редко валяет дурака.",
+            accepted: [
+              "my flatmate rarely messes around",
+              "my roommate rarely messes around"
+            ],
+            correct: "My flatmate rarely messes around.",
+            tip: "С ед. числом (flatmate) к глаголу mess добавляем -es → messes around."
+          },
+          {
+            taskRu: "Я обычно не отказываюсь от хороших предложений.",
+            accepted: [
+              "i usually don't turn down good offers",
+              "i don't usually turn down good offers"
+            ],
+            correct: "I usually don't turn down good offers.",
+            tip: "В отрицании Present Simple используем don't / doesn't + V1."
+          }
+        ]
+      },
+      {
+        id: "pc",
+        name: "Present Continuous",
+        formula: "am / is / are + V-ing",
+        when: "Действие происходит <b>прямо сейчас</b> в момент речи.",
+        exampleEn: "I'm going home right now.",
+        exampleRu: "Я сейчас иду домой.",
+        tasks: [
+          {
+            taskRu: "Я сейчас направляюсь домой.",
+            accepted: [
+              "i am heading home right now",
+              "i'm heading home right now",
+              "i am going home right now",
+              "i'm going home right now",
+              "i am heading home",
+              "i'm heading home"
+            ],
+            correct: "I'm heading home right now.",
+            tip: "Нужен глагол-связка am/is/are + окончание -ing."
+          },
+          {
+            taskRu: "Я сейчас обновляю своё резюме.",
+            accepted: [
+              "i am updating my resume right now",
+              "i'm updating my resume right now",
+              "i am updating my resume",
+              "i'm updating my resume"
+            ],
+            correct: "I'm updating my resume right now.",
+            tip: "Используй am + V-ing (updating) для действия прямо сейчас."
+          },
+          {
+            taskRu: "Она сейчас закатывает истерику.",
+            accepted: [
+              "she is throwing a tantrum right now",
+              "she's throwing a tantrum right now",
+              "she is throwing a tantrum",
+              "she's throwing a tantrum"
+            ],
+            correct: "She is throwing a tantrum right now.",
+            tip: "С she ставим is + throwing a tantrum."
+          },
+          {
+            taskRu: "Мой коллега сейчас проходит собеседование.",
+            accepted: [
+              "my colleague is having an interview right now",
+              "my colleague is having an interview",
+              "my colleague's having an interview right now"
+            ],
+            correct: "My colleague is having an interview right now.",
+            tip: "С my colleague (ед. число) используем is + having an interview."
+          },
+          {
+            taskRu: "Мы сейчас регистрируемся в хостеле.",
+            accepted: [
+              "we are checking in at the hostel right now",
+              "we're checking in at the hostel right now",
+              "we are checking in at the hostel",
+              "we're checking in at the hostel"
+            ],
+            correct: "We're checking in at the hostel right now.",
+            tip: "С we ставим are + checking in, предлог at the hostel."
+          }
+        ]
+      },
+      {
+        id: "pp",
+        name: "Present Perfect",
+        formula: "have / has + V3",
+        when: "Важен <b>результат сейчас</b> или жизненный опыт (been to, already, just, yet).",
+        exampleEn: "She has just booked a room.",
+        exampleRu: "Она только что забронировала номер.",
+        tasks: [
+          {
+            taskRu: "Она только что получила свой чек.",
+            accepted: [
+              "she has just received her receipt",
+              "she's just received her receipt",
+              "she has just got her receipt",
+              "she has just gotten her receipt"
+            ],
+            correct: "She has just received her receipt.",
+            tip: "С he/she/it ставим has, а just — между has и V3."
+          },
+          {
+            taskRu: "Он уже получил свою зарплату.",
+            accepted: [
+              "he has already received his salary",
+              "he's already received his salary",
+              "he has already got his salary",
+              "he has already gotten his salary"
+            ],
+            correct: "He has already received his salary.",
+            tip: "С he ставим has, а already — между has и V3."
+          },
+          {
+            taskRu: "Ты когда-нибудь был в Норвегии?",
+            accepted: [
+              "have you ever been to norway"
+            ],
+            correct: "Have you ever been to Norway?",
+            tip: "Для опыта посещения места всегда используем been to (не in)."
+          },
+          {
+            taskRu: "Они ещё не вернули мой залог.",
+            accepted: [
+              "they haven't returned my deposit yet",
+              "they have not returned my deposit yet",
+              "they haven't refunded my deposit yet"
+            ],
+            correct: "They haven't returned my deposit yet.",
+            tip: "В отрицании Present Perfect ставим haven't + V3, а yet в конец."
+          },
+          {
+            taskRu: "Я уже поссорился со своим арендодателем.",
+            accepted: [
+              "i have already fallen out with my landlord",
+              "i've already fallen out with my landlord"
+            ],
+            correct: "I have already fallen out with my landlord.",
+            tip: "fall out → fallen out; already ставим между have и V3."
+          }
+        ]
+      },
+      {
+        id: "ppc",
+        name: "Present Perfect Continuous",
+        formula: "have / has + been + V-ing",
+        when: "Действие началось в прошлом и <b>всё ещё длится</b> (for / since).",
+        exampleEn: "I have been living here for two years.",
+        exampleRu: "Я живу здесь уже два года.",
+        tasks: [
+          {
+            taskRu: "Мы изучаем английский с прошлого года.",
+            accepted: [
+              "we have been learning english since last year",
+              "we've been learning english since last year",
+              "we have been studying english since last year",
+              "we've been studying english since last year"
+            ],
+            correct: "We have been learning English since last year.",
+            tip: "Не забывай been между have и глаголом с -ing."
+          },
+          {
+            taskRu: "Я жду ответа уже три часа.",
+            accepted: [
+              "i have been waiting for a reply for three hours",
+              "i have been waiting for a reply for 3 hours",
+              "i've been waiting for a reply for three hours",
+              "i've been waiting for an answer for three hours",
+              "i have been waiting for an answer for three hours"
+            ],
+            correct: "I have been waiting for a reply for three hours.",
+            tip: "waiting for a reply + for three hours (период времени)."
+          },
+          {
+            taskRu: "Он ездит на работу на поезде с 2024 года.",
+            accepted: [
+              "he has been commuting by train since 2024",
+              "he's been commuting by train since 2024"
+            ],
+            correct: "He has been commuting by train since 2024.",
+            tip: "С he ставим has been + V-ing и since для точки старта."
+          },
+          {
+            taskRu: "Она работает сверхурочно всю неделю.",
+            accepted: [
+              "she has been working overtime all week",
+              "she's been working overtime all week"
+            ],
+            correct: "She has been working overtime all week.",
+            tip: "С she ставим has been + working overtime all week."
+          },
+          {
+            taskRu: "Они ищут багаж уже двадцать минут.",
+            accepted: [
+              "they have been looking for the luggage for twenty minutes",
+              "they have been looking for the luggage for 20 minutes",
+              "they have been searching for the luggage for twenty minutes",
+              "they've been looking for the luggage for 20 minutes"
+            ],
+            correct: "They have been looking for the luggage for twenty minutes.",
+            tip: "Не забывай been и предлог for после look/search."
+          }
+        ]
+      },
+      {
+        id: "ps",
+        name: "Past Simple",
+        formula: "V2 / -ed",
+        when: "Завершённый факт в прошлом в <b>конкретное время</b> (yesterday, last week).",
+        exampleEn: "I turned down his offer yesterday.",
+        exampleRu: "Я отказался от его предложения вчера.",
+        tasks: [
+          {
+            taskRu: "Я проспал вчера.",
+            accepted: ["i overslept yesterday"],
+            correct: "I overslept yesterday.",
+            tip: "Вторая форма глагола oversleep — overslept."
+          },
+          {
+            taskRu: "Он отказался от этого предложения на прошлой неделе.",
+            accepted: [
+              "he turned down this offer last week",
+              "he turned down the offer last week"
+            ],
+            correct: "He turned down this offer last week.",
+            tip: "turn down — отказаться (предлог for не нужен)."
+          },
+          {
+            taskRu: "Они поссорились вчера.",
+            accepted: ["they fell out yesterday"],
+            correct: "They fell out yesterday.",
+            tip: "fall out → вторая форма fell out."
+          },
+          {
+            taskRu: "Мы купили выгодную покупку в Осло.",
+            accepted: [
+              "we bought a bargain in oslo",
+              "we got a bargain in oslo"
+            ],
+            correct: "We bought a bargain in Oslo.",
+            tip: "Вторая форма buy — bought; выгодная покупка — a bargain."
+          },
+          {
+            taskRu: "Босс уволил его два дня назад.",
+            accepted: [
+              "the boss fired him two days ago",
+              "the boss fired him 2 days ago"
+            ],
+            correct: "The boss fired him two days ago.",
+            tip: "Уволить кого-то — fire (V2: fired), а не quit."
+          }
+        ]
+      },
+      {
+        id: "pastc",
+        name: "Past Continuous",
+        formula: "was / were + V-ing",
+        when: "<b>Процесс / фон</b> в прошлом (often with while / when).",
+        exampleEn: "She was showing off when he came.",
+        exampleRu: "Она выпендривалась, когда он пришёл.",
+        tasks: [
+          {
+            taskRu: "Я искал свой багаж, пока он разговаривал по телефону.",
+            accepted: [
+              "i was looking for my luggage while he was talking on the phone",
+              "i was searching for my luggage while he was talking on the phone",
+              "while he was talking on the phone i was looking for my luggage",
+              "while he was talking on the phone i was searching for my luggage"
+            ],
+            correct: "I was looking for my luggage while he was talking on the phone.",
+            tip: "В обеих частях нужен was + V-ing, а с look/search нужен предлог for."
+          },
+          {
+            taskRu: "Она выпендривалась перед коллегами, когда пришёл арендодатель.",
+            accepted: [
+              "she was showing off to her colleagues when the landlord arrived",
+              "she was showing off to her colleagues when the landlord came",
+              "she was showing off to colleagues when the landlord arrived",
+              "she was showing off to colleagues when the landlord came"
+            ],
+            correct: "She was showing off to her colleagues when the landlord arrived.",
+            tip: "Фон — was showing off; арендодатель — landlord."
+          },
+          {
+            taskRu: "Пока мы регистрировались, он валял дурака.",
+            accepted: [
+              "while we were checking in he was messing around"
+            ],
+            correct: "While we were checking in, he was messing around.",
+            tip: "Два параллельных процесса → were checking in и was messing around."
+          },
+          {
+            taskRu: "Вчера в 6 вечера я ехал на работу.",
+            accepted: [
+              "at 6 pm yesterday i was commuting to work",
+              "i was commuting to work at 6 pm yesterday",
+              "i was going to work at 6 pm yesterday"
+            ],
+            correct: "I was commuting to work at 6 pm yesterday.",
+            tip: "Конкретный момент в прошлом → was + V-ing."
+          },
+          {
+            taskRu: "Он вёл себя сомнительно, когда мы встретились.",
+            accepted: [
+              "he was acting sketchy when we met",
+              "he was behaving sketchy when we met"
+            ],
+            correct: "He was acting sketchy when we met.",
+            tip: "Процесс поведения — was acting sketchy."
+          }
+        ]
+      },
+      {
+        id: "pastp",
+        name: "Past Perfect",
+        formula: "had + V3",
+        when: "Действие завершилось <b>ДО</b> другого события в прошлом (by the time, before).",
+        exampleEn: "When I arrived, he had already quit.",
+        exampleRu: "Когда я пришёл, он уже уволился.",
+        tasks: [
+          {
+            taskRu: "К тому времени как мы прибыли, самолёт уже взлетел.",
+            accepted: [
+              "by the time we arrived the plane had already taken off",
+              "by the time we got there the plane had already taken off",
+              "by the time we came the plane had already taken off"
+            ],
+            correct: "By the time we arrived, the plane had already taken off.",
+            tip: "had одинаково для всех; already ставим между had и V3."
+          },
+          {
+            taskRu: "Когда я пришёл на работу, он уже уволился.",
+            accepted: [
+              "when i came to work he had already quit",
+              "when i arrived at work he had already quit",
+              "when i got to work he had already quit"
+            ],
+            correct: "When I came to work, he had already quit.",
+            tip: "quit (уволиться самому) имеет 3 одинаковые формы: quit–quit–quit."
+          },
+          {
+            taskRu: "До дедлайна я уже закончил проект.",
+            accepted: [
+              "before the deadline i had already finished the project",
+              "by the deadline i had already finished the project"
+            ],
+            correct: "Before the deadline, I had already finished the project.",
+            tip: "Завершённое действие до точки в прошлом → had already finished."
+          },
+          {
+            taskRu: "Она была в восторге, потому что получила повышение.",
+            accepted: [
+              "she was thrilled because she had got a promotion",
+              "she was thrilled because she had gotten a promotion",
+              "she was thrilled because she had received a promotion"
+            ],
+            correct: "She was thrilled because she had got a promotion.",
+            tip: "Сначала повышение (had got), потом эмоция в прошлом (was thrilled)."
+          },
+          {
+            taskRu: "Они уже отказались от обещания до встречи.",
+            accepted: [
+              "they had already backed out before the meeting",
+              "they had already backed out of the promise before the meeting"
+            ],
+            correct: "They had already backed out before the meeting.",
+            tip: "back out — отказаться от обещания; ставим had already backed out."
+          }
+        ]
+      },
+      {
+        id: "pastpc",
+        name: "Past Perfect Continuous",
+        formula: "had + been + V-ing",
+        when: "Процесс <b>длился ДО</b> другого события в прошлом (all night, for 2 hours).",
+        exampleEn: "He was tired because he had been working.",
+        exampleRu: "Он устал, потому что работал (до этого).",
+        tasks: [
+          {
+            taskRu: "Я проспал, потому что всю ночь работал сверхурочно.",
+            accepted: [
+              "i overslept because i had been working overtime all night"
+            ],
+            correct: "I overslept because I had been working overtime all night.",
+            tip: "В прошлом используем had (не have) + been + V-ing, и не забываем I."
+          },
+          {
+            taskRu: "Он был разочарован, потому что ждал ответа два часа.",
+            accepted: [
+              "he was disappointed because he had been waiting for a reply for two hours",
+              "he was disappointed because he had been waiting for a reply for 2 hours",
+              "he was disappointed because he had been waiting for an answer for two hours"
+            ],
+            correct: "He was disappointed because he had been waiting for a reply for two hours.",
+            tip: "Длительность до эмоции в прошлом → had been waiting."
+          },
+          {
+            taskRu: "Она устала, потому что весь день делала резюме.",
+            accepted: [
+              "she was tired because she had been working on her resume all day",
+              "she was tired because she had been doing her resume all day"
+            ],
+            correct: "She was tired because she had been working on her resume all day.",
+            tip: "Процесс до прошлого состояния → had been working on."
+          },
+          {
+            taskRu: "Мы испытали облегчение, потому что готовились к дедлайну всю неделю.",
+            accepted: [
+              "we felt relief because we had been preparing for the deadline all week",
+              "it was a relief because we had been preparing for the deadline all week"
+            ],
+            correct: "We felt relief because we had been preparing for the deadline all week.",
+            tip: "Длительная подготовка до прошлого момента → had been preparing."
+          },
+          {
+            taskRu: "Я был раздражён, потому что сосед валял дурака всё утро.",
+            accepted: [
+              "i was annoyed because my flatmate had been messing around all morning",
+              "i was annoyed because my roommate had been messing around all morning"
+            ],
+            correct: "I was annoyed because my flatmate had been messing around all morning.",
+            tip: "Используй had been + messing around (не have)."
+          }
+        ]
+      },
+      {
+        id: "fs",
+        name: "Future Simple",
+        formula: "will + V1",
+        when: "Спонтанное решение, обещание или прогноз на будущее.",
+        exampleEn: "Don't worry, I'll help you.",
+        exampleRu: "Не переживай, я тебе помогу.",
+        tasks: [
+          {
+            taskRu: "Я проверю своё расписание позже.",
+            accepted: [
+              "i will check my schedule later",
+              "i'll check my schedule later"
+            ],
+            correct: "I'll check my schedule later.",
+            tip: "После will (или 'll) всегда идёт начальная форма глагола V1."
+          },
+          {
+            taskRu: "Она не откажется от своего обещания.",
+            accepted: [
+              "she won't back out of her promise",
+              "she will not back out of her promise",
+              "she won't back out"
+            ],
+            correct: "She won't back out of her promise.",
+            tip: "Отрицание в Future Simple: won't (will not) + V1."
+          },
+          {
+            taskRu: "Мы скоро встретимся и выпьем кофе.",
+            accepted: [
+              "we will meet up soon and grab some coffee",
+              "we'll meet up soon and grab some coffee"
+            ],
+            correct: "We'll meet up soon and grab some coffee.",
+            tip: "Используй will / 'll + V1 для планов и обещаний."
+          }
+        ]
+      },
+      {
+        id: "fc",
+        name: "Future Continuous",
+        formula: "will be + V-ing",
+        when: "Действие будет <b>в процессе</b> в конкретный момент в будущем.",
+        exampleEn: "At 6 pm tomorrow, I'll be heading home.",
+        exampleRu: "Завтра в 6 вечера я буду направляться домой.",
+        tasks: [
+          {
+            taskRu: "Завтра в это время я буду лететь в Осло.",
+            accepted: [
+              "this time tomorrow i will be flying to oslo",
+              "this time tomorrow i'll be flying to oslo",
+              "i will be flying to oslo this time tomorrow"
+            ],
+            correct: "This time tomorrow, I'll be flying to Oslo.",
+            tip: "Процесс в момент в будущем → will be + V-ing."
+          },
+          {
+            taskRu: "В понедельник в 10 утра он будет проходить собеседование.",
+            accepted: [
+              "on monday at 10 am he will be having an interview",
+              "on monday at 10 am he'll be having an interview"
+            ],
+            correct: "On Monday at 10 am, he'll be having an interview.",
+            tip: "Не забывай связку be между will и глаголом с -ing."
+          },
+          {
+            taskRu: "Мы будем ждать тебя у хостела весь вечер.",
+            accepted: [
+              "we will be waiting for you at the hostel all evening",
+              "we'll be waiting for you at the hostel all evening"
+            ],
+            correct: "We'll be waiting for you at the hostel all evening.",
+            tip: "Длительный процесс в будущем → will be waiting for."
+          }
+        ]
+      },
+      {
+        id: "fp",
+        name: "Future Perfect",
+        formula: "will have + V3",
+        when: "Действие <b>уже завершится</b> к определённому моменту в будущем (by Friday).",
+        exampleEn: "By Friday, I will have finished the project.",
+        exampleRu: "К пятнице я уже закончу проект.",
+        tasks: [
+          {
+            taskRu: "К пятнице я уже закончу своё резюме.",
+            accepted: [
+              "by friday i will have finished my resume",
+              "by friday i'll have finished my resume"
+            ],
+            correct: "By Friday, I will have finished my resume.",
+            tip: "Формула: will have + V3 (finished)."
+          },
+          {
+            taskRu: "К тому времени как ты приедешь, мы уже зарегистрируемся.",
+            accepted: [
+              "by the time you arrive we will have already checked in",
+              "by the time you arrive we'll have already checked in"
+            ],
+            correct: "By the time you arrive, we'll have already checked in.",
+            tip: "После by the time в будущем ставим Present Simple (arrive), а во второй части — will have + V3."
+          },
+          {
+            taskRu: "Она уже получит повышение к концу года.",
+            accepted: [
+              "she will have got a promotion by the end of the year",
+              "she will have gotten a promotion by the end of the year",
+              "she will have received a promotion by the end of the year"
+            ],
+            correct: "She will have received a promotion by the end of the year.",
+            tip: "Завершённый результат к будущему сроку → will have + V3."
+          }
+        ]
+      },
+      {
+        id: "fpc",
+        name: "Future Perfect Continuous",
+        formula: "will have been + V-ing",
+        when: "Показывает, <b>как долго</b> будет длиться действие к моменту в будущем.",
+        exampleEn: "By May, I'll have been living here for two years.",
+        exampleRu: "К маю будет уже два года, как я живу здесь.",
+        tasks: [
+          {
+            taskRu: "К концу недели я буду работать сверхурочно уже пять дней.",
+            accepted: [
+              "by the end of the week i will have been working overtime for five days",
+              "by the end of the week i'll have been working overtime for 5 days"
+            ],
+            correct: "By the end of the week, I'll have been working overtime for five days.",
+            tip: "Формула: will have been + V-ing."
+          },
+          {
+            taskRu: "К 5 часам мы будем ждать возврата средств уже три часа.",
+            accepted: [
+              "by 5 pm we will have been waiting for a refund for three hours",
+              "by 5 pm we'll have been waiting for a refund for 3 hours"
+            ],
+            correct: "By 5 pm, we'll have been waiting for a refund for three hours.",
+            tip: "Не теряй been и предлог for перед периодом времени."
+          },
+          {
+            taskRu: "К следующему году он будет ездить на работу в Осло уже десять лет.",
+            accepted: [
+              "by next year he will have been commuting to oslo for ten years",
+              "by next year he'll have been commuting to oslo for 10 years"
+            ],
+            correct: "By next year, he'll have been commuting to Oslo for ten years.",
+            tip: "С he тоже всегда will have been (не has!)."
+          }
+        ]
+      }
+    ];
+
+    // Общий банк из 10+ предложений по всем временам для вкладки «Упражнение (10)»
+    const allPracticeTasks = [
+      {
+        id: 1,
+        tense: "Present Simple",
+        ru: "1. Он всегда проверяет свой чек после покупки.",
+        accepted: ["he always checks his receipt after shopping", "he always checks his receipt after a purchase"],
+        correct: "He always checks his receipt after shopping.",
+        rule: "Регулярное действие в настоящем → <b>Present Simple</b>. С <b>he / she / it</b> добавляем окончание <span class='code-pill'>-s</span> к глаголу.",
+        table: [["check", "checked", "checked"]],
+        bullets: ["He always check — неправильно.", "He always checks his receipt — правильно."]
+      },
+      {
+        id: 2,
+        tense: "Present Continuous",
+        ru: "2. Я сейчас обновляю своё резюме.",
+        accepted: ["i am updating my resume right now", "i'm updating my resume right now", "i am updating my resume", "i'm updating my resume"],
+        correct: "I'm updating my resume right now.",
+        rule: "Действие происходит прямо сейчас → <b>Present Continuous</b> (<span class='code-pill'>am / is / are + V-ing</span>).",
+        table: [["update", "updated", "updated"]],
+        bullets: ["I updating my resume — неправильно (пропущено am).", "I'm updating my resume right now — правильно."]
+      },
+      {
+        id: 3,
+        tense: "Present Perfect",
+        ru: "3. Она только что отказалась от этого предложения.",
+        accepted: ["she has just turned down this offer", "she has just turned down the offer", "she's just turned down this offer", "she's just turned down the offer"],
+        correct: "She has just turned down this offer.",
+        rule: "С <b>he / she / it</b> всегда ставим <span class='code-pill'>has</span>. Наречие <span class='code-pill'>just</span> ставим между <span class='code-pill'>has</span> и V3.",
+        table: [["turn down", "turned down", "turned down"]],
+        bullets: ["She just have turned down — неправильно.", "She has just turned down — правильно."]
+      },
+      {
+        id: 4,
+        tense: "Present Perfect Continuous",
+        ru: "4. Я работаю сверхурочно уже три часа.",
+        accepted: ["i have been working overtime for three hours", "i have been working overtime for 3 hours", "i've been working overtime for three hours"],
+        correct: "I have been working overtime for three hours.",
+        rule: "Важна <b>длительность процесса</b> → <b>Present Perfect Continuous</b> (<span class='code-pill'>have + been + V-ing</span>). Не забывай <span class='code-pill'>been</span> и <span class='code-pill'>for</span>!",
+        table: [["work", "worked", "worked"]],
+        bullets: ["I have working overtime — неправильно.", "I have been working overtime for three hours — правильно."]
+      },
+      {
+        id: 5,
+        tense: "Past Simple",
+        ru: "5. Босс уволил его два дня назад.",
+        accepted: ["the boss fired him two days ago", "the boss fired him 2 days ago"],
+        correct: "The boss fired him two days ago.",
+        rule: "Конкретный факт в прошлом (<span class='code-pill'>two days ago</span>) → <b>Past Simple</b>. Уволить кого-то — <span class='code-pill'>fire</span> (не <span class='code-pill'>quit</span>).",
+        table: [["fire", "fired", "fired"], ["quit", "quit", "quit"]],
+        bullets: ["The boss quit him — неправильно.", "The boss fired him two days ago — правильно."]
+      },
+      {
+        id: 6,
+        tense: "Past Continuous",
+        ru: "6. Пока мы регистрировались, мой сосед по квартире валял дурака.",
+        accepted: ["while we were checking in my flatmate was messing around", "while we were checking in my roommate was messing around"],
+        correct: "While we were checking in, my flatmate was messing around.",
+        rule: "Два параллельных процесса в прошлом → <b>Past Continuous</b> (<span class='code-pill'>was / were + V-ing</span>) в обеих частях.",
+        table: [["check in", "checked in", "checked in"], ["mess around", "messed around", "messed around"]],
+        bullets: ["While we checked in, my flatmate had mess around — неправильно.", "While we were checking in, my flatmate was messing around — правильно."]
+      },
+      {
+        id: 7,
+        tense: "Past Perfect",
+        ru: "7. Когда я пришёл на работу, он уже уволился.",
+        accepted: ["when i came to work he had already quit", "when i arrived at work he had already quit", "when i got to work he had already quit"],
+        correct: "When I came to work, he had already quit.",
+        rule: "Он уволился <b>ДО</b> твоего прихода → <b>Past Perfect</b> (<span class='code-pill'>had + already + V3</span>).",
+        table: [["quit", "quit", "quit"]],
+        bullets: ["he had fire already — неправильно.", "he had already quit — правильно."]
+      },
+      {
+        id: 8,
+        tense: "Past Perfect Continuous",
+        ru: "8. Я проспал, потому что всю ночь работал сверхурочно.",
+        accepted: ["i overslept because i had been working overtime all night"],
+        correct: "I overslept because I had been working overtime all night.",
+        rule: "Процесс длился <b>ДО</b> другого события в прошлом → <b>Past Perfect Continuous</b> (<span class='code-pill'>had been + V-ing</span>). Не теряй подлежащее <span class='code-pill'>I</span> после <span class='code-pill'>because</span>.",
+        table: [["oversleep", "overslept", "overslept"]],
+        bullets: ["because have been working — неправильно.", "because I had been working overtime all night — правильно."]
+      },
+      {
+        id: 9,
+        tense: "Future Simple",
+        ru: "9. Я проверю своё расписание и перезвоню позже.",
+        accepted: ["i will check my schedule and call you back later", "i'll check my schedule and call you back later", "i will check my schedule and call back later", "i'll check my schedule and call back later"],
+        correct: "I'll check my schedule and call you back later.",
+        rule: "Решение / обещание на будущее → <b>Future Simple</b> (<span class='code-pill'>will / 'll + V1</span>).",
+        table: [["check", "checked", "checked"]],
+        bullets: ["I will checking my schedule — неправильно.", "I'll check my schedule — правильно."]
+      },
+      {
+        id: 10,
+        tense: "Future Perfect",
+        ru: "10. К пятнице я уже закончу своё резюме.",
+        accepted: ["by friday i will have finished my resume", "by friday i'll have finished my resume"],
+        correct: "By Friday, I will have finished my resume.",
+        rule: "Действие завершится к будущему моменту (<span class='code-pill'>by Friday</span>) → <b>Future Perfect</b> (<span class='code-pill'>will have + V3</span>).",
+        table: [["finish", "finished", "finished"]],
+        bullets: ["By Friday I will finish already — неестественно.", "By Friday, I will have finished my resume — правильно."]
+      }
+    ];
+
+    let tableVariantIndex = 0;
+    let activeFilter = "all";
+    let tasks = [...allPracticeTasks];
+
+    function normalize(str) {
+      return str
+        .toLowerCase()
+        .replace(/[.,!?'"()]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function getCurrentTableItem(tense) {
+      return tense.tasks[tableVariantIndex % tense.tasks.length];
+    }
+
+    function renderTensesTable() {
+      const tbody = document.getElementById("tensesTableBody");
+      tbody.innerHTML = tensesComparison.map(t => {
+        const current = getCurrentTableItem(t);
+        return `
+          <tr>
+            <td class="py-4 pr-4">
+              <div class="font-bold text-zinc-100">${t.name}</div>
+              <div class="text-xs font-mono text-green-400 mt-1">${t.formula}</div>
+            </td>
+            <td class="py-4 pr-4 text-zinc-300 text-xs sm:text-sm leading-relaxed">
+              ${t.when}
+            </td>
+            <td class="py-4 pr-4 text-xs sm:text-sm">
+              <div class="text-zinc-100 font-medium">${t.exampleEn}</div>
+              <div class="text-zinc-400 mt-1">${t.exampleRu}</div>
+            </td>
+            <td class="py-4 space-y-2">
+              <div class="text-xs sm:text-sm font-medium text-zinc-200">${current.taskRu}</div>
+              <input
+                id="tbl-${t.id}"
+                type="text"
+                placeholder="Впиши перевод на английском..."
+                class="input-box w-full rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500"
+              />
+              <div id="tbl-fb-${t.id}" class="hidden text-xs leading-relaxed"></div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Умный анализатор контекста вписанного ответа — ищет конкретные ошибки пользователя
+    function analyzeUserError(userRaw, correctSentence, tip) {
+      const u = normalize(userRaw);
+      if (!u) {
+        return "Поле пустое — попробуй сначала перевести самостоятельно.";
+      }
+      const issues = [];
+      const c = normalize(correctSentence);
+
+      if (/\bbeen in\b/.test(u) && /\bbeen to\b/.test(c)) {
+        issues.push("Ты написал «been in», а для опыта посещения города или страны нужен предлог «been to».");
+      }
+      if (/\b(just|already)\s+(have|has|had)\b/.test(u)) {
+        issues.push("Наречие «just / already» нужно ставить ПОСЛЕ have/has/had, а не перед ним.");
+      }
+      if (/\b(he|she|it)\s+have\b/.test(u)) {
+        issues.push("С he / she / it используем «has», а не «have».");
+      }
+      if (/\b(have|has|had)\s+[a-z]+ing\b/.test(u)) {
+        issues.push("В Continuous между have/has/had и глаголом с -ing обязательно нужно слово «been».");
+      }
+      if (/\bhad been\b/.test(c) && /\bhave been\b/.test(u)) {
+        issues.push("Здесь речь о прошлом (до другого события), поэтому нужно «had been», а не «have been».");
+      }
+      if (/\b(was|were)\s+[a-z]+ing\b/.test(c) && !/\b(was|were)\b/.test(u)) {
+        issues.push("В Past Continuous пропущен глагол-связка «was» или «were».");
+      }
+      if (/\brenter\b/.test(u) && /\blandlord\b/.test(c)) {
+        issues.push("«renter» — это арендатор. Хозяин квартиры — «landlord».");
+      }
+      if (/\bturn down for\b/.test(u)) {
+        issues.push("После «turn down» предлог «for» не нужен.");
+      }
+      if (/\b(looking|searching)\b/.test(u) && /\b(looking for|searching for)\b/.test(c) && !/\b(looking for|searching for)\b/.test(u)) {
+        issues.push("После look / search обязательно нужен предлог «for».");
+      }
+      if (/\bbecause\s+(have|has|had)\b/.test(u)) {
+        issues.push("После «because» не хватает подлежащего (например, «I» или «he»).");
+      }
+
+      // Сравниваем ключевые слова (длиной от 3 букв)
+      const uWords = new Set(u.split(" "));
+      const missing = c.split(" ").filter(w => w.length >= 3 && !uWords.has(w) && !["the", "and", "for"].includes(w));
+      if (missing.length > 0 && missing.length <= 4) {
+        issues.push(`Обрати внимание на недостающие или другие слова: «${missing.join("», «")}».`);
+      }
+
+      if (issues.length === 0) {
+        issues.push(tip);
+      }
+      return issues.join(" ");
+    }
+
+    function checkTableAnswers() {
+      let score = 0;
+      tensesComparison.forEach(t => {
+        const current = getCurrentTableItem(t);
+        const val = document.getElementById(`tbl-${t.id}`).value.trim();
+        const fb = document.getElementById(`tbl-fb-${t.id}`);
+        const isOk = current.accepted.includes(normalize(val));
+        if (isOk) score++;
+
+        fb.classList.remove("hidden");
+        if (isOk) {
+          fb.innerHTML = `<span class="badge-ok px-2 py-0.5 rounded-full font-semibold">Верно!</span> <span class="text-zinc-400 ml-1">${current.correct}</span>`;
+        } else {
+          const diagnosis = analyzeUserError(val, current.correct, current.tip);
+          fb.innerHTML = `
+            <div class="space-y-1">
+              <div><span class="badge-err px-2 py-0.5 rounded-full font-semibold">Проверь</span> <span class="text-zinc-200 ml-1">${current.correct}</span></div>
+              <div class="text-zinc-400">${diagnosis}</div>
+            </div>
+          `;
+        }
+      });
+
+      const summary = document.getElementById("tableSummary");
+      summary.classList.remove("hidden");
+      summary.innerHTML = `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+          <div class="text-sm text-zinc-300">Результат по таблице: <strong class="text-white text-base ml-1">${score} / ${tensesComparison.length}</strong></div>
+          <span class="${score >= 5 ? 'badge-ok' : 'badge-blue'} px-3 py-1 rounded-full text-xs font-semibold">
+            ${score === tensesComparison.length ? 'Отлично!' : score >= 4 ? 'Хороший прогресс!' : 'Спокойно повтори подсказки'}
+          </span>
+        </div>
+      `;
+    }
+
+    function resetTable() {
+      tableVariantIndex++;
+      renderTensesTable();
+      document.getElementById("tableSummary").classList.add("hidden");
+    }
+
+    function renderTasks() {
+      const container = document.getElementById("questionsContainer");
+      if (tasks.length === 0) {
+        container.innerHTML = `<div class="text-sm text-zinc-400 py-4">Для этого времени пока нет предложений в упражнении. Выбери другое время или «Все времена».</div>`;
+        return;
+      }
+      container.innerHTML = tasks.map((t, idx) => `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="ans-${t.id}" class="block font-semibold text-sm sm:text-base text-zinc-100">${idx + 1}. ${t.ru.replace(/^\d+\.\s*/, '')}</label>
+            <span class="badge-blue text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0">${t.tense}</span>
+          </div>
+          <input
+            id="ans-${t.id}"
+            type="text"
+            placeholder="Напиши перевод на английском..."
+            class="input-box w-full rounded-xl px-4 py-3 text-sm sm:text-base text-white placeholder-zinc-500"
+          />
+        </div>
+      `).join("");
+    }
+
+    function onFilterChange() {
+      activeFilter = document.getElementById("tenseFilter").value;
+      if (activeFilter === "all") {
+        tasks = [...allPracticeTasks];
+      } else {
+        tasks = allPracticeTasks.filter(t => t.tense === activeFilter);
+      }
+      renderTasks();
+      document.getElementById("resultsContainer").classList.add("hidden");
+    }
+
+    function switchTab(tab) {
+      const sections = {
+        table: document.getElementById("tableSection"),
+        rules: document.getElementById("rulesSection"),
+        practice: document.getElementById("practiceSection")
+      };
+      const buttons = {
+        table: document.getElementById("tabTable"),
+        rules: document.getElementById("tabRules"),
+        practice: document.getElementById("tabPractice")
+      };
+
+      Object.keys(sections).forEach(key => {
+        if (key === tab) {
+          sections[key].classList.remove("hidden");
+          buttons[key].className = "tab-active px-4 py-2 rounded-xl text-sm transition";
+        } else {
+          sections[key].classList.add("hidden");
+          buttons[key].className = "tab-inactive px-4 py-2 rounded-xl text-sm transition";
+        }
+      });
+    }
+
+    function checkAnswers() {
+      const resultsEl = document.getElementById("resultsContainer");
+      let score = 0;
+
+      const cardsHtml = tasks.map(t => {
+        const raw = document.getElementById(`ans-${t.id}`).value.trim();
+        const isCorrect = t.accepted.includes(normalize(raw));
+        if (isCorrect) score++;
+
+        const tableRows = t.table.map(row => `
+          <tr class="border-t border-zinc-800">
+            <td class="py-2 pr-4">${row[0]}</td>
+            <td class="py-2 pr-4">${row[1]}</td>
+            <td class="py-2 text-green-400 font-medium">${row[2]}</td>
+          </tr>
+        `).join("");
+
+        const bulletsHtml = t.bullets.map(b => `<li>${b}</li>`).join("");
+
+        return `
+          <div class="card rounded-2xl p-5 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="font-semibold text-zinc-100">${t.ru}</div>
+              <span class="${isCorrect ? 'badge-ok' : 'badge-err'} text-xs font-semibold px-2.5 py-1 rounded-full shrink-0">
+                ${isCorrect ? 'Правильно!' : 'Ошибка'}
+              </span>
+            </div>
+            <div class="text-sm text-zinc-300">
+              Твой ответ: <span class="code-pill">${raw || '— пусто —'}</span>
+            </div>
+            <div class="text-sm">
+              <span class="text-zinc-400">Правильно:</span>
+              <div class="text-white font-semibold mt-1 text-base">${t.correct}</div>
+            </div>
+            ${!isCorrect ? `
+            <div class="bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-sm text-red-200 leading-relaxed">
+              <strong>По твоему ответу:</strong> ${analyzeUserError(raw, t.correct, t.rule.replace(/<[^>]+>/g, ''))}
+            </div>` : ''}
+            <div class="pt-1 space-y-2">
+              <div class="text-sm font-semibold text-zinc-200">Почему?</div>
+              <p class="text-sm text-zinc-300 leading-relaxed">${t.rule}</p>
+              <table class="w-full text-left text-xs sm:text-sm mt-2">
+                <thead>
+                  <tr class="text-zinc-400">
+                    <th class="py-1.5 pr-4 font-semibold">V1</th>
+                    <th class="py-1.5 pr-4 font-semibold">V2</th>
+                    <th class="py-1.5 font-semibold">V3</th>
+                  </tr>
+                </thead>
+                <tbody>${tableRows}</tbody>
+              </table>
+              <ul class="list-disc list-inside text-sm text-zinc-300 space-y-1 pt-1">
+                ${bulletsHtml}
+              </ul>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const summary = `
+        <div class="card rounded-2xl p-5 flex items-center justify-between">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-zinc-400">Результат</div>
+            <div class="text-2xl font-bold text-white mt-0.5">${score} / ${tasks.length}</div>
+          </div>
+          <span class="${score >= 5 ? 'badge-ok' : 'badge-blue'} px-3 py-1.5 rounded-full text-sm font-semibold">
+            ${score === tasks.length ? 'Идеально!' : score >= 4 ? 'Хорошая работа!' : 'Есть над чем поработать'}
+          </span>
+        </div>
+      `;
+
+      resultsEl.innerHTML = summary + cardsHtml;
+      resultsEl.classList.remove("hidden");
+      resultsEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetExercise() {
+      onFilterChange();
+      document.getElementById("resultsContainer").classList.add("hidden");
+    }
+
+    renderTensesTable();
+    renderTasks();
+  </script>
+</body>
+</html>
